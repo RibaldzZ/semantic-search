@@ -1,0 +1,340 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Semantic Course Search — ARISE!</title>
+<meta name="description" content="Semantic search powered by AI embeddings. Search course content by meaning, not keywords.">
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  :root {
+    --bg: #0f0f1a;
+    --card: #1a1a2e;
+    --border: #2a2a4a;
+    --accent: #7c5cfc;
+    --accent2: #5dade2;
+    --text: #e0e0f0;
+    --text2: #9090b0;
+    --success: #4caf78;
+    --radius: 12px;
+  }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: 20px;
+  }
+  .container { max-width: 800px; width: 100%; }
+
+  /* Header */
+  header {
+    text-align: center;
+    padding: 40px 0 30px;
+  }
+  header h1 {
+    font-size: 2rem;
+    font-weight: 800;
+    background: linear-gradient(135deg, var(--accent), var(--accent2));
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+  }
+  header p {
+    color: var(--text2);
+    margin-top: 8px;
+    font-size: 0.95rem;
+    line-height: 1.5;
+  }
+
+  /* Search Box */
+  .search-section {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 24px;
+    margin-bottom: 20px;
+  }
+  .search-row {
+    display: flex;
+    gap: 10px;
+    align-items: center;
+  }
+  .search-row input {
+    flex: 1;
+    padding: 14px 18px;
+    border: 2px solid var(--border);
+    border-radius: 8px;
+    background: var(--bg);
+    color: var(--text);
+    font-size: 1rem;
+    outline: none;
+    transition: border-color 0.2s;
+  }
+  .search-row input:focus { border-color: var(--accent); }
+  .search-row input::placeholder { color: var(--text2); }
+  .search-row button {
+    padding: 14px 28px;
+    border: none;
+    border-radius: 8px;
+    background: linear-gradient(135deg, var(--accent), #5a3fc8);
+    color: #fff;
+    font-size: 1rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: transform 0.15s, opacity 0.15s;
+    white-space: nowrap;
+  }
+  .search-row button:hover { transform: translateY(-1px); opacity: 0.9; }
+  .search-row button:active { transform: translateY(0); }
+  .search-row button:disabled { opacity: 0.5; cursor: not-allowed; }
+
+  /* Suggestion chips */
+  .chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-top: 14px;
+  }
+  .chip {
+    padding: 6px 14px;
+    border: 1px solid var(--border);
+    border-radius: 20px;
+    background: transparent;
+    color: var(--text2);
+    font-size: 0.85rem;
+    cursor: pointer;
+    transition: all 0.2s;
+  }
+  .chip:hover {
+    border-color: var(--accent);
+    color: var(--accent);
+    background: rgba(124, 92, 252, 0.08);
+  }
+
+  /* Status */
+  .status {
+    padding: 12px 0;
+    font-size: 0.9rem;
+    color: var(--text2);
+  }
+  .status .loader {
+    display: inline-block;
+    width: 18px; height: 18px;
+    border: 3px solid var(--border);
+    border-top-color: var(--accent);
+    border-radius: 50%;
+    animation: spin 0.8s linear infinite;
+    margin-right: 8px;
+    vertical-align: middle;
+  }
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  /* Results */
+  .results { display: flex; flex-direction: column; gap: 12px; }
+  .result-card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 18px 22px;
+    transition: border-color 0.2s;
+  }
+  .result-card:hover { border-color: var(--accent); }
+  .result-card .meta {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 8px;
+  }
+  .result-card .topic-badge {
+    display: inline-block;
+    padding: 3px 10px;
+    border-radius: 12px;
+    font-size: 0.75rem;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+  }
+  .result-card .topic-python { background: rgba(255, 183, 77, 0.2); color: #ffb74d; }
+  .result-card .topic-fastapi { background: rgba(0, 150, 136, 0.2); color: #4db6ac; }
+  .result-card .topic-html { background: rgba(228, 77, 38, 0.2); color: #e64a19; }
+  .result-card .topic-css { background: rgba(38, 77, 228, 0.2); color: #5c6bc0; }
+  .result-card .topic-javascript { background: rgba(247, 223, 30, 0.2); color: #fdd835; }
+  .result-card .topic-databases { background: rgba(41, 128, 185, 0.2); color: #5dade2; }
+  .result-card .topic-git { background: rgba(240, 80, 50, 0.2); color: #f05032; }
+  .result-card .topic-pwa { background: rgba(124, 92, 252, 0.2); color: #7c5cfc; }
+  .result-card .topic-ai { background: rgba(255, 111, 145, 0.2); color: #ff6f91; }
+  .result-card .topic-deployment { background: rgba(92, 107, 255, 0.2); color: #5c6bff; }
+
+  .result-card .relevance {
+    font-size: 0.8rem;
+    color: var(--text2);
+  }
+  .result-card .relevance strong { color: var(--accent); }
+  .result-card .text {
+    line-height: 1.6;
+    font-size: 0.95rem;
+  }
+  .result-card .id-label {
+    font-size: 0.75rem;
+    color: var(--text2);
+    margin-top: 8px;
+  }
+
+  /* No results */
+  .empty-state {
+    text-align: center;
+    padding: 40px 20px;
+    color: var(--text2);
+  }
+  .empty-state .icon { font-size: 3rem; margin-bottom: 12px; }
+
+  /* Footer */
+  footer {
+    margin-top: 40px;
+    padding: 20px 0;
+    text-align: center;
+    color: var(--text2);
+    font-size: 0.85rem;
+    border-top: 1px solid var(--border);
+  }
+  footer a { color: var(--accent); text-decoration: none; }
+
+  /* Responsive */
+  @media (max-width: 600px) {
+    header h1 { font-size: 1.5rem; }
+    .search-row { flex-direction: column; }
+    .search-row button { width: 100%; }
+  }
+</style>
+</head>
+<body>
+<div class="container">
+  <header>
+    <h1>🔍 Semantic Course Search</h1>
+    <p>Search by meaning, not keywords. Powered by AI vector embeddings.<br>
+    Type a question or concept — the AI finds content that matches your intent.</p>
+  </header>
+
+  <div class="search-section">
+    <div class="search-row">
+      <input type="text" id="queryInput" placeholder="e.g., How do I deploy a Python app?" autofocus>
+      <button id="searchBtn">🔎 Search</button>
+    </div>
+    <div class="chips" id="chips">
+      <span class="chip">What is FastAPI?</span>
+      <span class="chip">How do PWAs work offline?</span>
+      <span class="chip">SQL JOINs explained</span>
+      <span class="chip">What is RAG?</span>
+      <span class="chip">Git vs GitHub</span>
+      <span class="chip">Python data structures</span>
+    </div>
+  </div>
+
+  <div id="status" class="status">Ask a question above to search 34 course topics semantically.</div>
+
+  <div id="results" class="results"></div>
+
+  <footer>
+    Built by <a href="https://ribaldzz.vercel.app" target="_blank">RibaldzZ</a> — IT Professor &amp; Developer<br>
+    Powered by Gemini Embeddings + Cosine Similarity
+  </footer>
+</div>
+
+<script>
+const API_URL = '/api/semantic-search';
+const queryInput = document.getElementById('queryInput');
+const searchBtn = document.getElementById('searchBtn');
+const statusEl = document.getElementById('status');
+const resultsEl = document.getElementById('results');
+const chips = document.querySelectorAll('.chip');
+
+// Handle chips click
+chips.forEach(chip => {
+  chip.addEventListener('click', () => {
+    queryInput.value = chip.textContent;
+    doSearch();
+  });
+});
+
+// Handle Enter key
+queryInput.addEventListener('keydown', (e) => {
+  if (e.key === 'Enter') doSearch();
+});
+
+searchBtn.addEventListener('click', doSearch);
+
+async function doSearch() {
+  const query = queryInput.value.trim();
+  if (!query) return;
+
+  // Disable UI
+  searchBtn.disabled = true;
+  searchBtn.textContent = '⏳ Searching...';
+  resultsEl.innerHTML = '';
+  statusEl.innerHTML = '<span class="loader"></span> Embedding your query and searching 34 topics...';
+
+  try {
+    const resp = await fetch(API_URL, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ query }),
+    });
+
+    if (!resp.ok) {
+      const errData = await resp.json().catch(() => ({ error: 'Unknown error' }));
+      throw new Error(errData.error || `HTTP ${resp.status}`);
+    }
+
+    const data = await resp.json();
+
+    // Render results
+    if (data.results.length === 0) {
+      statusEl.innerHTML = 'No closely matching results found. Try a different question!';
+      resultsEl.innerHTML = `
+        <div class="empty-state">
+          <div class="icon">🔍</div>
+          <p>No semantic matches above 25% relevance. Try rephrasing your question.</p>
+        </div>
+      `;
+      return;
+    }
+
+    statusEl.innerHTML = `Found ${data.resultCount} semantic matches from ${data.totalChunks} course topics`;
+
+    let html = '';
+    data.results.forEach(r => {
+      const pct = Math.round(r.relevance * 100);
+      const topicClass = `topic-${r.topic.toLowerCase().replace(/\s+/g, '')}`;
+      html += `
+        <div class="result-card">
+          <div class="meta">
+            <span class="topic-badge ${topicClass}">${r.topic}</span>
+            <span class="relevance">Match: <strong>${pct}%</strong></span>
+          </div>
+          <div class="text">${r.text}</div>
+          <div class="id-label">Chunk #${r.id}</div>
+        </div>
+      `;
+    });
+    resultsEl.innerHTML = html;
+  } catch (err) {
+    statusEl.innerHTML = `Error: ${err.message}`;
+    resultsEl.innerHTML = `
+      <div class="empty-state">
+        <div class="icon">⚠️</div>
+        <p>Search failed. The API might need a moment to warm up.</p>
+        <p style="font-size:0.85rem;color:var(--text2);margin-top:8px;">${err.message}</p>
+      </div>
+    `;
+  } finally {
+    searchBtn.disabled = false;
+    searchBtn.textContent = '🔎 Search';
+  }
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,7 @@
+{
+  "functions": {
+    "api/semantic.mjs": {
+      "maxDuration": 30
+    }
+  }
+}
